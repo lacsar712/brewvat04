@@ -26,6 +26,13 @@ func (b *TripBreaker) Fail() {
 }
 
 func (b *TripBreaker) Success() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	// A successful CIP run clears the failure count so a once-open breaker
+	// can close again; without this the breaker latches open forever even
+	// after the parallel tank loop recovers.
+	b.failures = 0
+	b.open = false
 }
 
 func (b *TripBreaker) Open() bool {
